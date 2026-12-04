@@ -1,0 +1,21 @@
+# Secrets & local credentials
+.gh_token.txt
+.env
+.env.*
+*.key
+*.pem
+*token*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python cache / temporary outputs
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+tmp/
