@@ -63,12 +63,19 @@ npx skills add Natsumi-07/pixelart-creation-helper --skill pixelart-creation-hel
 
 ```text
 .
+├── LICENSE
 ├── README.md
+├── package.json
 ├── assets/                       # README 对比展示图（不随 Skill 安装包下载）
 │   ├── chibi-after.jpg
 │   ├── chibi-before.jpg
 │   ├── example-after.jpg
 │   └── example-before.jpg
+├── tests/                        # 仓库根目录自测集（不随 Skill 安装包下载）
+│   ├── pixelart_check.test.mjs
+│   ├── run_all.mjs
+│   ├── run_pixelfixer.test.mjs
+│   └── skill_manifest.test.mjs
 └── skills/
     └── pixelart-creation-helper/
         ├── SKILL.md
@@ -100,3 +107,17 @@ node skills/pixelart-creation-helper/scripts/pixelart_check.mjs check-sheet shee
 # 5. 一键运行 Retro Diffusion Pixel Art Fixer（需 git + uv 或 Python 3.9+；首次运行自动拉取并修复 cli.py）
 node skills/pixelart-creation-helper/scripts/run_pixelfixer.mjs sprite.png --overlay grid.png
 ```
+
+## 运行仓库测试 / Tests
+
+仓库根目录自带零依赖自测套件（覆盖 `SKILL.md` 清单完整性、`pixelart_check.mjs` 全部子命令与 `run_pixelfixer.mjs` 引导补丁逻辑）：
+
+```bash
+npm test
+# 或直接用 Node 运行
+node tests/run_all.mjs
+```
+
+## 开源协议 / License
+
+本项目采用 [MIT License](./LICENSE) 开源。

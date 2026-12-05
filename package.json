@@ -1,0 +1,13 @@
+{
+  "name": "pixelart-creation-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agent Skill and zero-dependency verification suite for pixel art creation and review.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node tests/run_all.mjs"
+  }
+}
