@@ -29,6 +29,8 @@ const expectedFiles = [
   'references/examples.md',
   'references/palettes.md',
   'scripts/pixelart_check.mjs',
+  'scripts/pixelart_clean.mjs',
+  'scripts/pixelart_pipeline.mjs',
   'scripts/run_pixelfixer.mjs',
 ];
 for (const rel of expectedFiles) {

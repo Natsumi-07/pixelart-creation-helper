@@ -10,8 +10,10 @@ description: >-
   color palette discipline, simplified color-blocking without banding,
   restrained anti-aliasing and dithering, warm/cool light color temperature,
   dual light/dark background inspection, animation timing and foot-anchor
-  consistency, and 3D-space keyframing for wings/limbs. Use when creating,
-  generating, redrawing, or reviewing pixel art.
+  consistency, 3D-space keyframing for wings/limbs, raw AI image cleaning into
+  native 1x1 transparent PNGs, artsource-to-Assets staging and naming workflows,
+  and Godot/engine pixel import rules. Use when creating, generating, cleaning,
+  redrawing, or reviewing pixel art.
 ---
 
 # 像素素材绘制与验收规范
@@ -90,11 +92,14 @@ description: >-
    - **全局统一主光源**：在 Prompt 中写死单一明确主光源方向（如“统一左上方 45° 来光”），要求头部、发饰、衣服、鞋袜和投影受同一光源控制，禁止头顶发暗的枕头阴影（Pillow Shading）与头身光源割裂。
    - **整片概括与禁止条带**：少就是多，高光与阴影直接用整片干净色块概括；**不要条带（Banding）**，不要糊成渐变；**光滑区域（皮肤/硬挺布料/普通投影）直接用整片实色切分，严禁在已有阴影上再叠一层抖动变成马赛克**；抖动仅在毛绒、动物毛发、头发发流、云朵或粗糙树石等少数需要质感处顺着结构用稀疏、有呼吸感的像素点缀。
    - **调色规范**：限制调色板约 **2–25 色感**，以**偏灰中间调**为主，避免大面积高饱和刺眼色块；区分暖光偏暖/冷光偏冷，并用少量冷暖互补色点缀丰富画面。
-2. **生图后必须执行视觉自检 + 网格与工程校验（禁止免检跳过）**：
-   - **视觉自检**：打开生成的图片核对是否出现假透明棋盘格、死黑描边、条带、过饱和、枕头阴影/头身光源不统一、未体现或滥用抖动或造型偏差；不合规范必须调整 Prompt 重新生成。
-   - **强制网格与像素检测**：无论是立绘、场景还是小尺寸素材，**均不得以“只是视觉立绘”为由跳过网格检查**。必须调用路径 C 的 `pixelart_check.mjs`（支持 `.png`，在有 Pillow/ffmpeg/magick/Windows .NET 环境时也支持自动转码 `.jpg`/`.webp`）与 `run_pixelfixer.mjs` 进行网格对齐和纯黑/色数核查：
-     - 若检出未对齐整数网格、伪像素或存在有损压缩杂色，先用 `run_pixelfixer.mjs` 做网格重建与叠图验收（或重画后复检）；
-     - 若当前环境确实缺少工具/依赖导致脚本无法运行，**必须在回复中如实声明“未完成脚本网格校验（并说明原因）”**，严禁默许通过。
+2. **生图后必须执行暂存、清洗、视觉自检与工程校验（禁止免检跳过）**：
+   - **暂存入 `artsource/`**：将生图模型直出的原图放入项目 `artsource/<分类>/` 暂存区（如 `characters` / `animations` / `scenes` / `tilesets` / `props` / `ui` / `vfx`），不要直接把未经清洗的高清生图放进正式 `Assets/`。
+   - **视觉自检**：打开图片核对是否出现假透明棋盘格、死黑描边、条带、过饱和、枕头阴影/头身光源不统一、未体现或滥用抖动或造型偏差；结构不对必须调 Prompt 重绘。
+   - **清洗重构与工程验收**：运行路径 C 的自动化流水线 `pixelart_pipeline.mjs`（或单独用 `pixelart_clean.mjs` + `pixelart_check.mjs`）：
+     1. 自动去除平坦纯底（`scenes`/`tilesets` 默认保留满画幅背景）、反推视觉像素周期并重心众数重构为原生 **`1×1` PNG**、收敛至 2–25 色并清零半透明毛边与 `#000000`；
+     2. 在 `artsource/_qa/` 生成同尺度浅/深双底对比预览并执行 `inspect` 质检；
+     3. 质检通过后自动按 `chr_` / `anim_` / `scene_` / `tile_` / `prop_` / `ui_` / `vfx_` 标准化命名归类进入 `Assets/<分类>/` 并写入 `Assets/asset_manifest.json`（不通过则拦截到 `artsource/_rejected/`）。
+   - 若仍检出网格扭曲或局部错位，配合 `run_pixelfixer.mjs` 或人工像素级精修后复检；若当前环境受限无法运行脚本，**必须在交付说明中如实注明**，严禁默许通过。
 
 ### 路径 B：代码 / 像素矩阵绘制（仅当用户要求写代码，或模型无生图工具时）
 1. **定尺寸与光源**：若用户未指定尺寸，根据题材与细节密度反推所需像素预算并自主确定画布大小（立绘/精致插画按构图给足像素空间，不硬套小尺寸），并确认主光源方向与冷暖色温。
@@ -124,19 +129,36 @@ description: >-
    ```bash
    node scripts/pixelart_check.mjs check-sheet sheet.png --frame-w 32 --frame-h 32 --baseline-out sheet_check.png
    ```
-5. **Retro Diffusion Pixel Art Fixer 网格叠图**（[使用说明](https://github.com/Retro-Diffusion/pixel-art-fixer#python)）：需要反推复杂网格时运行本 Skill 一键引导脚本（首次运行自动克隆仓库到 `~/.cache/pixel-art-fixer`、自动修复 `cli.py` 中 `from detector import detect` 报错，并优先用 `uv` 或独立 `.venv` 运行）：
+5. **一键洗图重构与 `artsource -> Assets` 归类流水线**（零依赖 Node.js，将大模型直出伪像素图洗为标准 `1×1` 透明 PNG，质检合格后自动归类命名入库）：
+   ```bash
+   # 初始化标准暂存区 (artsource/) 与正式资源目录 (Assets/)
+   node scripts/pixelart_pipeline.mjs init
+
+   # 单图洗图测试（角点洪水抠底 + 测周期重建 1x1 + 降色 <=24 + 去毛边）
+   node scripts/pixelart_clean.mjs artsource/characters/raw_girl.jpg clean.png
+
+   # 批量跑通流水线：artsource/ -> 洗图 -> 质检 & 双底预览 -> 合格后归类命名入 Assets/
+   node scripts/pixelart_pipeline.mjs run --archive-raw
+   ```
+6. **Retro Diffusion Pixel Art Fixer 网格叠图**（[使用说明](https://github.com/Retro-Diffusion/pixel-art-fixer#python)）：需要反推复杂网格时运行本 Skill 一键引导脚本（首次运行自动克隆仓库到 `~/.cache/pixel-art-fixer`、自动修复 `cli.py` 中 `from detector import detect` 报错，并优先用 `uv` 或独立 `.venv` 运行）：
    ```bash
    node scripts/run_pixelfixer.mjs sprite.png --overlay grid.png
    ```
    *(若自行在下载的仓库 `python/` 目录手动运行 `python -m pixelfixer.cli` 且报 `No module named 'detector'`，请将 `python/pixelfixer/cli.py` 中的 `from detector import detect` 改为 `from pixelfixer import detect`。)*
+
+### 7. 游戏引擎导入规范（如 Godot）
+- 导入任何像素 PNG 时，**纹理过滤（Texture Filter）设为 `Nearest`（最近邻）**，严禁使用 Linear 双线性过滤。
+- **关闭 Mipmaps**（`Generate Mipmaps = false`），防止缩小时产生模糊灰边。
+- **关闭有损压缩**，压缩模式选 **`Lossless`（无损）**，禁止使用 VRAM 有损压缩（BPTC/S3TC 等会毁掉像素锐边并引入色偏）。
+- 在 Godot 2D 项目设置中建议开启像素坐标对齐（`Snap 2D Transforms to Pixel` / `Snap 2D Vertices to Pixel`），尽量保持整数倍缩放或使用偶数缩放。
 
 ---
 
 ## 交付前检查清单
 
 - [ ] 画布/构图比例符合题材细节需求；禁止用普通高清图缩采冒充像素素材。
-- [ ] **已实际运行 `check-grid` / `run_pixelfixer.mjs` 确认网格对齐、无伪像素或奇数错位**（若因环境限制未能运行，已在交付说明中如实注明“未完成网格校验”）。
-- [ ] `inspect` 无可见 `#000000` 纯黑像素、无过度半透明/过度抗锯齿发脏问题；线条/轮廓为完美像素线条（无重影 Doubles、无明显锯齿 Jaggies），描边已做色偏处理，亮/暗/轮廓层次清晰。
+- [ ] **已实际运行 `pixelart_pipeline.mjs` / `check-grid` / `run_pixelfixer.mjs` 完成洗图、原生 `1×1`（或偶数网格对齐）确认**（若因环境限制未能运行，已在交付说明中如实注明“未完成网格校验”）。
+- [ ] `inspect` 无可见 `#000000` 纯黑像素、无半透明毛边与过度抗锯齿发脏问题；线条/轮廓为完美像素线条（无重影 Doubles、无明显锯齿 Jaggies），描边已做色偏处理，亮/暗/轮廓层次清晰。
 - [ ] 高光阴影符合**全局统一主光源**（无枕头阴影、头身光源不割裂），以整片色块概括，**无条带（Banding）**、**无“阴影上叠阴影”或马赛克式过度抖动**（光滑区域直接整片一刀切，仅毛绒/发流/粗糙材质极克制点缀）；符合暖光偏暖/冷光偏冷，且默认控制在 **2–25 色**左右、偏灰中间调为主、少量冷暖互补、无大面积高饱和约束。
-- [ ] 在同尺度浅底与深底对比预览中均清晰可读，且未整体提亮暗部；组合无穿模。
+- [ ] 在同尺度浅底与深底对比预览中均清晰可读，且未整体提亮暗部；组合无穿模；已归类命名放入 `Assets/<category>/` 并按引擎无损设置（`Nearest` + 关 `Mipmaps` + `Lossless`）导入。
 - [ ] 若为动画：停留节奏合理，躯干体积与地面脚点基准一致；翅膀/肢体无纯平面旋转敷衍。

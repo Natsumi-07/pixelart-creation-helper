@@ -77,14 +77,16 @@ npx skills add Natsumi-07/pixelart-creation-helper --skill pixelart-creation-hel
 │   ├── run_pixelfixer.test.mjs
 │   └── skill_manifest.test.mjs
 └── skills/
-    └── pixelart-creation-helper/
-        ├── SKILL.md
-        ├── references/
-        │   ├── examples.md
-        │   └── palettes.md
-        └── scripts/
-            ├── pixelart_check.mjs
-            └── run_pixelfixer.mjs
+│   └── pixelart-creation-helper/
+│       ├── SKILL.md
+│       ├── references/
+│       │   ├── examples.md
+│       │   └── palettes.md
+│       └── scripts/
+│           ├── pixelart_check.mjs
+│           ├── pixelart_clean.mjs
+│           ├── pixelart_pipeline.mjs
+│           └── run_pixelfixer.mjs
 ```
 
 ## 自带辅助脚本（Node.js 18+）
@@ -104,7 +106,14 @@ node skills/pixelart-creation-helper/scripts/pixelart_check.mjs preview sprite.p
 # 4. 检测精灵表（Sprite Sheet）多帧脚点基准、重心与体积一致性，并输出红线基准对比图
 node skills/pixelart-creation-helper/scripts/pixelart_check.mjs check-sheet sheet.png --frame-w 32 --frame-h 32 --baseline-out sheet_check.png
 
-# 5. 一键运行 Retro Diffusion Pixel Art Fixer（需 git + uv 或 Python 3.9+；首次运行自动拉取并修复 cli.py）
+# 5. 一键清洗大模型伪像素原图（洪水抠底 + 测周期重建 1x1 + 降色 <=24 + 去毛边）
+node skills/pixelart-creation-helper/scripts/pixelart_clean.mjs artsource/characters/raw_girl.jpg clean.png
+
+# 6. artsource -> 清洗与质检 -> 合格后归类命名入 Assets/ 完整工作流
+node skills/pixelart-creation-helper/scripts/pixelart_pipeline.mjs init
+node skills/pixelart-creation-helper/scripts/pixelart_pipeline.mjs run --archive-raw
+
+# 7. 一键运行 Retro Diffusion Pixel Art Fixer（需 git + uv 或 Python 3.9+；首次运行自动拉取并修复 cli.py）
 node skills/pixelart-creation-helper/scripts/run_pixelfixer.mjs sprite.png --overlay grid.png
 ```
 

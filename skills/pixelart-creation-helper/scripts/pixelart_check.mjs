@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
@@ -1424,4 +1425,30 @@ function main() {
   process.exit(1);
 }
 
-main();
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const selfPath = path.resolve(fileURLToPath(import.meta.url));
+  const entryPath = path.resolve(process.argv[1]);
+  if (process.platform === 'win32') {
+    return selfPath.toLowerCase() === entryPath.toLowerCase();
+  }
+  return selfPath === entryPath;
+}
+
+export {
+  decodePng,
+  encodePng,
+  packRgba,
+  detectGridScale,
+  checkEvenGrid,
+  inspectImage,
+  analyzeSoftWarnings,
+  checkSheet,
+  createDualPreview,
+  parseHexColor,
+  rgbSaturationValue,
+};
+
+if (isMainModule()) {
+  main();
+}
